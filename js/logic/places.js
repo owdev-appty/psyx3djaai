@@ -312,8 +312,21 @@ export function joinSpotNotes(spots) {
   return (spots || []).reduce((acc, s) => appendNote(acc, s.note), '');
 }
 
+// まとめると1つしか残せない項目（リンク・時間・電話・エリア・年）のうち、残らないものを Note の後ろに書く。
+// 上から最初に入っているものが項目に残り、それと違うものだけを「リンク：…」の形で1行ずつ足す
+const MERGE_ONE = [['url', 'リンク'], ['hours', '時間'], ['phone', '電話'], ['area', 'エリア'], ['sinceYear', 'Since']];
+export function mergedSpotNote(spots) {
+  const lines = MERGE_ONE.flatMap(([k, label]) => {
+    const values = [...new Set((spots || []).map((s) => String(s[k] ?? '').trim()).filter(Boolean))];
+    return values.slice(1).map((v) => `${label}：${v}`);
+  });
+  const note = joinSpotNotes(spots);
+  const have = new Set(note.split('\n').map((x) => x.trim()));
+  return [note, ...lines.filter((x) => !have.has(x))].filter(Boolean).join('\n');
+}
+
 // 採用した案を反映する。いちばん上にあった Spot を残して（id も残す）、ほかは消す。
-// 名前・種類・状態・Note は案（確認画面で直したもの）、エリア・時間・リンク・電話・年は、上から最初に入っているもの。
+// 名前・種類・状態・Note は案（確認画面で直したもの）、エリア・時間・リンク・電話・年は、上から最初に入っているもの（残らないものは、案の Note に書いてある：mergedSpotNote）。
 // 消した Spot につながっていた予定とふりかえりの答えは、残した Spot につなぎ替える。戻り値 { merged, relinked }
 export function mergeSpots(data, placeId, merge) {
   const place = (data.places || []).find((p) => p.id === placeId);
@@ -328,7 +341,7 @@ export function mergeSpots(data, placeId, merge) {
     name: String(merge.name || keep.name).trim() || keep.name,
     kind: merge.kind || keep.kind,
     status: merge.status || bestSpotStatus(olds),
-    note: merge.note ?? joinSpotNotes(olds),
+    note: merge.note ?? mergedSpotNote(olds),
     area: first('area') || '',
     hours: first('hours') || '',
     url: first('url') || '',

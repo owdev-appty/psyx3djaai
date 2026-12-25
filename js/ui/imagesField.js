@@ -8,7 +8,14 @@ import { addImageFile, deleteImages, hydrateThumbs } from '../images.js';
 import { openImageViewer } from './imageViewer.js';
 import { pickFiles } from './filePicker.js';
 
-function html(atts, max) {
+const LOAD_TIMEOUT_MS = 30000; // これより長くかかる画像は、読み込めなかったことにする（Save が押せないままにならないように）
+function withTimeout(promise, ms) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
+function html(atts, max, busy) {
   const left = Math.max(0, max - atts.length);
   return `
     <span class="field-label">画像</span>
@@ -19,15 +26,22 @@ function html(atts, max) {
           <button type="button" class="att-del" data-del="${esc(a.id)}" aria-label="画像を削除（${i + 1}）">×</button>
         </div>`).join('')}
     </div>` : ''}
-    ${left ? '<button type="button" class="btn btn-secondary btn-small" data-act-addimg>＋ 画像を追加</button>' : ''}
+    ${left ? `<button type="button" class="btn btn-secondary btn-small" data-act-addimg ${busy ? 'disabled' : ''}>＋ 画像を追加</button>` : ''}
+    ${busy ? '<p class="hint hint-sheet" role="status">画像を読み込み中…（終わると Save を押せます）</p>' : ''}
     <p class="hint hint-sheet">${max}枚まで。AI には送りません</p>`;
 }
 
 export function mountImagesField(box, { initial = [], max, errEl }) {
   let atts = [...initial];
   const added = [];   // このシートで追加した（保存しなければ消す）
+  let busy = false;   // 選んだ画像を縮小・保存している間。終わる前に Save すると画像だけ抜けるので、Save を止める
+  const setBusy = (v) => {
+    busy = v;
+    const save = box.closest('.sheet')?.querySelector('[data-act="save"]');
+    if (save) save.disabled = v;
+  };
   const draw = () => {
-    box.innerHTML = html(atts, max);
+    box.innerHTML = html(atts, max, busy);
     hydrateThumbs(box);
   };
   draw();
@@ -45,12 +59,13 @@ export function mountImagesField(box, { initial = [], max, errEl }) {
     if (e.target.closest('[data-act-addimg]')) {
       pickFiles({ accept: 'image/*', multiple: true, onPicked: async (picked) => {
         const files = picked.slice(0, Math.max(0, max - atts.length));
-        if (!files.length) return;
-        box.querySelector('[data-act-addimg]')?.setAttribute('disabled', '');
+        if (busy || !files.length) return;
+        setBusy(true);
+        draw();
         if (errEl) errEl.hidden = true;
         for (const f of files) {
           try {
-            const a = await addImageFile(f);
+            const a = await withTimeout(addImageFile(f), LOAD_TIMEOUT_MS);
             atts.push(a);
             added.push(a.id);
           } catch (ex) {
@@ -61,6 +76,8 @@ export function mountImagesField(box, { initial = [], max, errEl }) {
           }
           draw();
         }
+        setBusy(false);
+        draw();
       } });
     }
     return undefined;

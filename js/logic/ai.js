@@ -9,7 +9,7 @@ import { tripDates } from './trips.js';
 import { foreignToYen, rateFor } from './money.js';
 import { YEN, CURRENCIES } from '../labels.js';
 import { safeUrl } from './url.js';
-import { lookbackSpots, bestSpotStatus, joinSpotNotes, findByName, addPlanToPlace, PLAN_TO_SPOT_KINDS } from './places.js';
+import { lookbackSpots, bestSpotStatus, mergedSpotNote, findByName, addPlanToPlace, PLAN_TO_SPOT_KINDS } from './places.js';
 import { SPOT_STATUSES } from '../labels.js';
 
 export const UNSCHEDULED = 'unscheduled';
@@ -65,10 +65,17 @@ export function stripPersonal(text) {
     .trim();
 }
 
-// オブジェクトの文字の項目をすべて stripPersonal に通す
+// AI の結果のリンク：一部だけ消すとリンクがこわれるので、そのまま使うか、全部使わないかのどちらか。
+// 予約番号・メールアドレスが入っていれば使わない。長い数字は動画や地図の番号のことが多いので、カード番号とはみなさない
+function cleanUrl(url) {
+  const text = url.replace(/=/g, ':'); // ?pnr=ABC123 も「ことば：番号」として見る
+  return text.replace(KEYWORD_VALUE, '').replace(EMAIL, '') === text ? url : '';
+}
+
+// オブジェクトの文字の項目をすべて stripPersonal に通す（url だけは cleanUrl）
 function stripAll(o) {
   const out = {};
-  for (const [k, v] of Object.entries(o)) out[k] = typeof v === 'string' ? stripPersonal(v) : v;
+  for (const [k, v] of Object.entries(o)) out[k] = typeof v !== 'string' ? v : k === 'url' ? cleanUrl(v) : stripPersonal(v);
   return out;
 }
 
@@ -160,7 +167,7 @@ export function draftToItem(draft, trip, settings, id) {
     status: d.mode === 'booked' ? 'booked' : 'considering',
     spotId: null,
     note: '',
-    url: safeUrl(d.url),
+    url: safeUrl(draft.url), // 確認画面で本人が見て直したリンクなので、そのまま
     booking: {
       provider: d.provider,
       from: d.from,
@@ -193,7 +200,7 @@ export function draftToCandidate(draft, trip, settings, id) {
     d.provider,
     d.note,
   );
-  return { id, title: d.title || '候補', detail, url: safeUrl(d.url), priceYen: yen };
+  return { id, title: d.title || '候補', detail, url: safeUrl(draft.url), priceYen: yen };
 }
 
 // 保存：include の物だけ。予定は日（または日程未定）に、候補は candidates に
@@ -248,7 +255,7 @@ export function applyScreenshotSpotDrafts(data, tripId, drafts, makeId, itemsOf)
     const title = str(d.title).trim();
     if (!title) continue;
     const kind = PLAN_TO_SPOT_KINDS.includes(d.kind) ? d.kind : 'food';
-    const url = safeUrl(d.url);
+    const url = safeUrl(raw.url);
     const item = { id: makeId(), title, kind, time: null, endTime: null, slot: null, status: null, spotId: null, note: str(d.note), url, booking: null, attachments: [] };
     const place = d.toPlace && (data.places || []).find((p) => p.id === d.placeId);
     if (place) {
@@ -552,7 +559,7 @@ export function spotsTidyInput(place) {
 }
 export const canTidySpots = (input) => input.spots.filter((x) => x.name.trim()).length >= 2;
 
-// AI の結果 → 確認画面の下書き。知らない記号・2回目に出た記号は捨てる。状態と Note は決まりで作る（状態は行った方を優先、Note はつなげる）
+// AI の結果 → 確認画面の下書き。知らない記号・2回目に出た記号は捨てる。状態と Note は決まりで作る（状態は行った方を優先、Note はつなげて、残らないリンク・時間なども書く）
 export function spotsTidyDrafts(result, map, place) {
   const spotOf = (ref) => (place?.spots || []).find((sp) => sp.id === map?.[ref]) || null;
   const used = new Set();
@@ -577,7 +584,7 @@ export function spotsTidyDrafts(result, map, place) {
       name,
       kind: SPOT_KINDS_ALL.includes(m.kind) ? m.kind : (olds[0].kind || 'food'),
       status: bestSpotStatus(olds),
-      note: joinSpotNotes(olds),
+      note: mergedSpotNote(olds),
       reason: stripPersonal(str(m.reason)),
     });
   }

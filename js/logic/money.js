@@ -264,6 +264,17 @@ export function expenseRate(e, trip, settings) {
   return savedRate(e) ?? rateFor(e?.foreign?.currency, trip, settings);
 }
 
+// 支出を保存したあとの、旅のレート（この旅で次に入れる外貨の支出の初期値）。設定と同じなら消す。
+// 前からある支出を、通貨もレートも変えずに保存したとき（Note だけ直したなど）は、旅のレートを変えない
+//   prev：直す前の支出（新しい支出なら null）。shownRate：開いたときに Rate の欄に出したレート
+export function nextTripRates(own, base, { currency, rate, prev = null, shownRate = null }) {
+  const out = { ...(own || {}) };
+  if (!rate || (prev?.foreign?.currency === currency && rate === shownRate)) return out;
+  if (rate === base) delete out[currency];
+  else out[currency] = rate;
+  return out;
+}
+
 // 前からある外貨の支出（円がまだ決まっていないもの）を、今のレートで固定する。読み込みのときに1回。戻り値：固定した件数
 export function freezeTripExpenses(trip, settings) {
   let n = 0;

@@ -32,9 +32,9 @@ function confirmHtml(d) {
           <p class="ai-label">変更前（採用すると、この${m.olds.length}件は1件になります。いちばん上の Spot が残り、ほかは消えます）</p>
           <ul class="ai-before">${m.olds.map((x, j) => `
             <li${j === 0 ? ' class="ai-kept"' : ''}>${j === 0 ? '<span class="ai-keep">残ります</span>' : '<span class="ai-gone">消えます</span>'}
-              <span class="ai-old-text">${esc(x.name || '（名前なし）')} · ${esc(SPOT_KIND_LABELS[x.kind] || 'Other')} · ${esc(SPOT_STATUS_LABELS[x.status] || '')}${x.note ? `\n${esc(x.note)}` : ''}</span></li>`).join('')}
+              <span class="ai-old-text">${esc(x.name || '（名前なし）')} · ${esc(SPOT_KIND_LABELS[x.kind] || 'Other')} · ${esc(SPOT_STATUS_LABELS[x.status] || '')}${[x.area, x.hours, x.phone, x.url, x.note].filter(Boolean).map((v) => `\n${esc(v)}`).join('')}</span></li>`).join('')}
           </ul>
-          <p class="ai-label">変更後</p>
+          <p class="ai-label">変更後（1つしか残せないリンク・時間・電話・エリアは、残らない分を Note に書きます）</p>
           <label class="field"><span class="field-label">Name</span><input class="input" name="mg${i}_name" value="${esc(m.name)}" autocomplete="off"></label>
           <div class="field-row">
             <label class="field"><span class="field-label">Kind</span><select class="input" name="mg${i}_kind">${opt(SPOT_KINDS.map((k) => [k, SPOT_KIND_LABELS[k]]), m.kind)}</select></label>
