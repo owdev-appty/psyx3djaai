@@ -71,6 +71,6 @@ test('ファイルを選ぶ3か所は pickFiles を使う（自分で input を�
     assert.match(read(f), /pickFiles\(\{/, f);
     assert.doesNotMatch(read(f), /type = 'file'/, f);
   }
-  assert.equal(VERSION, '1.6.1');
-  assert.match(read('sw.js'), /VERSION = '1\.6\.1'/);
+  assert.equal(VERSION, '1.6.2');
+  assert.match(read('sw.js'), /VERSION = '1\.6\.2'/);
 });

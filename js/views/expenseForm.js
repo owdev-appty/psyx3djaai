@@ -4,7 +4,7 @@ import { newId } from '../store.js';
 import { esc } from '../ui/dom.js';
 import { openSheet, bindChoice, bindMulti, chip } from '../ui/sheet.js';
 import { confirmDelete } from '../ui/modal.js';
-import { parseAmount, rateFor, foreignToYen, formatYen, paymentsOf, usesAmount, usesMiles, freezeForeign, expenseRate } from '../logic/money.js';
+import { parseAmount, rateFor, foreignToYen, formatYen, paymentsOf, usesAmount, usesMiles, freezeForeign, expenseRate, nextTripRates } from '../logic/money.js';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, PAYMENTS, PAYMENT_LABELS, YEN, CURRENCIES, currencyLabel } from '../labels.js';
 import { onTextInput, NO_AUTOCORRECT } from '../ui/ime.js';
 
@@ -172,12 +172,11 @@ export function openExpenseForm(tripId, expense, { onSaved, preset = null } = {}
       store.update((d) => {
         const t = d.trips.find((x) => x.id === tripId);
         if (!t) return;
-        // 旅のレート（この旅で次に入れる外貨の支出の初期値）：設定と同じなら消す。前の支出の円は変わらない
+        // 旅のレート（この旅で次に入れる外貨の支出の初期値）。前の支出の円は変わらない
         if (rate) {
-          const base = d.settings.fxRates?.[currency];
-          const own = { ...(t.fxRates || {}) };
-          if (rate === base) delete own[currency];
-          else own[currency] = rate;
+          const own = nextTripRates(t.fxRates, d.settings.fxRates?.[currency], {
+            currency, rate, prev: expense, shownRate: expense?.foreign ? expenseRate(expense, trip, settings) : null,
+          });
           if (Object.keys(own).length) t.fxRates = own;
           else delete t.fxRates;
         }

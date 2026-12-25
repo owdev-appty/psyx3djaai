@@ -747,6 +747,7 @@ select.input { appearance: none; -webkit-appearance: none; }
 .att-del::after { content: ''; position: absolute; inset: -6px; } /* 押しやすく（44px 近く） */
 [data-act-addimg] { justify-self: start; }
 [data-act-addimg][disabled] { opacity: 0.5; }
+.sheet-btn-save:disabled { opacity: 0.45; }
 
 /* 画面いっぱいの表示 */
 .viewer {
