@@ -6,6 +6,7 @@ import { esc } from './dom.js';
 import { confirmDelete } from './modal.js';
 import { addImageFile, deleteImages, hydrateThumbs } from '../images.js';
 import { openImageViewer } from './imageViewer.js';
+import { pickFiles } from './filePicker.js';
 
 function html(atts, max) {
   const left = Math.max(0, max - atts.length);
@@ -42,12 +43,8 @@ export function mountImagesField(box, { initial = [], max, errEl }) {
       return draw();
     }
     if (e.target.closest('[data-act-addimg]')) {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/*';
-      input.multiple = true;
-      input.addEventListener('change', async () => {
-        const files = [...(input.files || [])].slice(0, Math.max(0, max - atts.length));
+      pickFiles({ accept: 'image/*', multiple: true, onPicked: async (picked) => {
+        const files = picked.slice(0, Math.max(0, max - atts.length));
         if (!files.length) return;
         box.querySelector('[data-act-addimg]')?.setAttribute('disabled', '');
         if (errEl) errEl.hidden = true;
@@ -64,8 +61,7 @@ export function mountImagesField(box, { initial = [], max, errEl }) {
           }
           draw();
         }
-      }, { once: true });
-      input.click();
+      } });
     }
     return undefined;
   });

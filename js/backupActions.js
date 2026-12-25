@@ -4,6 +4,7 @@ import { setLastExportAt } from './uiState.js';
 import { backupFileName, validateBackup, summaryText } from './store.js';
 import { confirmModal } from './ui/modal.js';
 import { toast } from './ui/toast.js';
+import { pickFiles } from './ui/filePicker.js';
 import { exportImages, importImages } from './images.js';
 import { attachmentIds, formatSize } from './logic/images.js';
 
@@ -131,13 +132,9 @@ export async function undoRestore() {
   return true;
 }
 
-// ファイル選択（input は毎回作る。同じファイルを続けて選べるように）
+// ファイル選択（タップの中で呼ぶ）
 export function pickBackupFile() {
   return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json,.json';
-    input.addEventListener('change', () => resolve(input.files && input.files[0] ? input.files[0] : null), { once: true });
-    input.click();
+    pickFiles({ accept: 'application/json,.json', onPicked: (files) => resolve(files[0]) });
   });
 }

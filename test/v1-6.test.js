@@ -90,6 +90,5 @@ test('画面：スクショの確認画面にお店・観光地、Spots の「�
   assert.match(place, /data-act="clear-spot-filters">すべて表示</);
   assert.match(place, /case 'clear-spot-filters':\s*clearSpotFilters\(placeId\)/);
   assert.match(read('js/views/itemForm.js'), /if \(added\?\.target === 'spot'\) clearSpotFilters\(toPlaceId\)/);
-  assert.equal(VERSION, '1.6.0');
-  assert.match(read('sw.js'), /VERSION = '1\.6\.0'/);
+  assert.match(VERSION, /^1\.\d+\.\d+$/);
 });

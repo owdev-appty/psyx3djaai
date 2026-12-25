@@ -37,7 +37,12 @@ async function withStore(mode, run) {
 
 const reqValue = (req, set) => { req.onsuccess = () => set(req.result); };
 
-export const putImage = (rec) => withStore('readwrite', (s) => s.put(rec));
+// 起動してから入れた画像の id。シートを保存するまではデータに入っていないので、片付けで消さないために覚えておく
+const addedNow = new Set();
+export const putImage = (rec) => {
+  addedNow.add(rec.id);
+  return withStore('readwrite', (s) => s.put(rec));
+};
 export const getImage = (id) => withStore('readonly', (s, set) => reqValue(s.get(id), set));
 export const allImages = () => withStore('readonly', (s, set) => reqValue(s.getAll(), set));
 export function deleteImages(ids) {
@@ -54,10 +59,11 @@ export async function imageStats(ids = null) {
   return { count: pick.length, bytes: pick.reduce((n, r) => n + (r.full?.size || 0) + (r.thumb?.size || 0), 0) };
 }
 
-// どこからも使われていない画像を消す（referenced：使われている id の Set）
+// どこからも使われていない画像を消す（referenced：使われている id の Set）。
+// 起動してから入れた画像は、開いているシートのものかもしれないので消さない（要らなければ次の起動で片付く）
 export async function removeOrphans(referenced) {
   const list = await allImages();
-  const orphans = orphanIds(list.map((r) => r.id), referenced);
+  const orphans = orphanIds(list.map((r) => r.id), new Set([...referenced, ...addedNow]));
   await deleteImages(orphans);
   return orphans.length;
 }

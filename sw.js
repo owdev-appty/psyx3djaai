@@ -1,6 +1,6 @@
 // オフラインで起動できるように、アプリの中身をキャッシュする
 // VERSION は js/version.js とそろえる。変えると新しいキャッシュを作り、古いものを消す
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const CACHE = `tripnote-v${VERSION}`;
 const FONT_CACHE = 'tripnote-fonts';
 
@@ -38,6 +38,7 @@ const SHELL = [
   'js/logic/viewport.js',
   'js/store.js',
   'js/ui/dom.js',
+  'js/ui/filePicker.js',
   'js/ui/formSheet.js',
   'js/ui/icons.js',
   'js/ui/imageViewer.js',

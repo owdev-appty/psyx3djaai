@@ -8,6 +8,7 @@ import { store } from '../appStore.js';
 import { newId } from '../store.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
+import { pickFiles } from '../ui/filePicker.js';
 import { NO_AUTOCORRECT } from '../ui/ime.js';
 import { shrinkForAI } from '../images.js';
 import { callAI, AiError } from '../aiClient.js';
@@ -30,12 +31,7 @@ const KINDS = ['flight', 'train', 'bus', 'ferry', 'car', 'stay', 'activity', 'ot
 
 // 画像を選ぶ（タップの中で呼ぶ）
 function pickImages(onPicked) {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'image/*';
-  input.multiple = true;
-  input.addEventListener('change', () => { const files = [...(input.files || [])]; if (files.length) onPicked(files); }, { once: true });
-  input.click();
+  pickFiles({ accept: 'image/*', multiple: true, onPicked });
 }
 
 export function openScreenshotImport(tripId, onSaved) {
